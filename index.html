@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Legal Doc Generator - AI法律文档生成器</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#6366f1;--primary-dark:#4f46e5;--bg:#f8fafc;--card:#fff;--text:#1e293b;--text-secondary:#64748b;--border:#e2e8f0;--success:#10b981;--danger:#ef4444;--warning:#f59e0b;--radius:12px;--shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06)}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.container{max-width:960px;margin:0 auto;padding:20px}
+header{text-align:center;padding:30px 0 20px;position:relative}
+header h1{font-size:1.8rem;background:linear-gradient(135deg,var(--primary),#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+header p{color:var(--text-secondary);font-size:.95rem}
+.api-bar{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:15px;flex-wrap:wrap}
+.api-bar input{padding:8px 14px;border:1px solid var(--border);border-radius:8px;font-size:.9rem;width:320px;outline:none;transition:border .2s}
+.api-bar input:focus{border-color:var(--primary)}
+.api-bar button{padding:8px 16px;background:var(--primary);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:.9rem;transition:background .2s}
+.api-bar button:hover{background:var(--primary-dark)}
+.api-status{font-size:.8rem;padding:4px 10px;border-radius:20px;display:inline-block}
+.api-status.ok{background:#d1fae5;color:#065f46}
+.api-status.no{background:#fee2e2;color:#991b1b}
+nav{display:flex;gap:8px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+nav button{padding:10px 20px;border:1px solid var(--border);background:var(--card);border-radius:8px;cursor:pointer;font-size:.9rem;transition:all .2s;color:var(--text)}
+nav button:hover{border-color:var(--primary);color:var(--primary)}
+nav button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.panel{display:none;animation:fadeIn .3s}
+.panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);margin-bottom:16px}
+.card h3{font-size:1.1rem;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-weight:600;margin-bottom:6px;font-size:.9rem}
+.form-group .hint{font-size:.8rem;color:var(--text-secondary);margin-bottom:6px}
+input[type="text"],input[type="url"],textarea,select{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:.9rem;outline:none;transition:border .2s;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+textarea{resize:vertical;min-height:80px}
+.checkbox-group{display:flex;flex-wrap:wrap;gap:10px}
+.checkbox-group label{display:flex;align-items:center;gap:6px;font-weight:400;font-size:.9rem;padding:6px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all .2s}
+.checkbox-group label:hover{border-color:var(--primary)}
+.checkbox-group input:checked+span{color:var(--primary);font-weight:600}
+.checkbox-group label:has(input:checked){border-color:var(--primary);background:#eef2ff}
+.radio-group{display:flex;gap:10px;flex-wrap:wrap}
+.radio-group label{display:flex;align-items:center;gap:6px;font-weight:400;font-size:.9rem;padding:8px 14px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all .2s}
+.radio-group label:hover{border-color:var(--primary)}
+.radio-group label:has(input:checked){border-color:var(--primary);background:#eef2ff}
+.steps{display:flex;justify-content:center;gap:4px;margin-bottom:20px}
+.steps .step{width:40px;height:4px;border-radius:2px;background:var(--border);transition:background .3s}
+.steps .step.done{background:var(--success)}
+.steps .step.current{background:var(--primary)}
+.btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--primary);color:var(--primary)}
+.btn-success{background:var(--success);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:6px 14px;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.result-area{position:relative}
+.result-area .toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.result-area .toolbar select{width:auto;padding:6px 10px}
+.result-content{background:#f1f5f9;border-radius:8px;padding:20px;min-height:200px;max-height:600px;overflow-y:auto;font-size:.9rem;line-height:1.8;white-space:pre-wrap;word-wrap:break-word}
+.result-content.html-preview{white-space:normal}
+.result-content.html-preview h1{font-size:1.4rem;margin:16px 0 8px}
+.result-content.html-preview h2{font-size:1.2rem;margin:14px 0 6px}
+.result-content.html-preview h3{font-size:1.05rem;margin:12px 0 6px}
+.result-content.html-preview p{margin:8px 0}
+.result-content.html-preview ul,.result-content.html-preview ol{margin:8px 0 8px 20px}
+.result-content.html-preview li{margin:4px 0}
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;gap:12px}
+.loading .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.history-item{display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;transition:all .2s;cursor:pointer}
+.history-item:hover{border-color:var(--primary);background:#f8faff}
+.history-item .info{flex:1}
+.history-item .info .title{font-weight:600;font-size:.95rem}
+.history-item .info .meta{font-size:.8rem;color:var(--text-secondary);margin-top:2px}
+.history-item .actions{display:flex;gap:6px}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.75rem;font-weight:600}
+.tag-gdpr{background:#dbeafe;color:#1e40af}
+.tag-ccpa{background:#fef3c7;color:#92400e}
+.tag-pipl{background:#fce7f3;color:#9d174d}
+.tag-privacy{background:#d1fae5;color:#065f46}
+.tag-terms{background:#e0e7ff;color:#3730a3}
+.tag-cookie{background:#fed7aa;color:#9a3412}
+.empty-state{text-align:center;padding:40px;color:var(--text-secondary)}
+.empty-state .icon{font-size:3rem;margin-bottom:10px}
+.toast{position:fixed;bottom:20px;right:20px;padding:12px 20px;border-radius:8px;color:#fff;font-size:.9rem;z-index:1000;animation:slideUp .3s;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.toast.success{background:var(--success)}
+.toast.error{background:var(--danger)}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center;animation:fadeIn .2s}
+.modal{background:var(--card);border-radius:var(--radius);padding:24px;max-width:700px;width:90%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal h3{margin-bottom:16px}
+.modal .btn-row{margin-top:16px}
+@media(max-width:640px){
+.container{padding:12px}
+header h1{font-size:1.4rem}
+.api-bar{flex-direction:column}
+.api-bar input{width:100%}
+nav{gap:4px}
+nav button{padding:8px 12px;font-size:.8rem}
+.card{padding:16px}
+.checkbox-group{flex-direction:column}
+.btn-row{flex-direction:column}
+.btn{justify-content:center}
+.history-item{flex-direction:column;gap:10px}
+.history-item .actions{justify-content:flex-end}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>⚖️ AI Legal Doc Generator</h1>
+<p>AI驱动的隐私政策 / 服务条款 / Cookie政策生成器</p>
+<div class="api-bar">
+<input type="password" id="apiKey" placeholder="输入 DeepSeek API Key (sk-...)" />
+<button onclick="saveApiKey()">保存</button>
+<span id="apiStatus" class="api-status no">未配置</span>
+</div>
+</header>
+<nav>
+<button class="active" onclick="switchTab('generate')">📝 生成文档</button>
+<button onclick="switchTab('result')">📄 生成结果</button>
+<button onclick="switchTab('history')">🗂️ 历史文档</button>
+</nav>
+<!-- Generate Panel -->
+<div id="panel-generate" class="panel active">
+<div class="steps" id="stepIndicator">
+<div class="step current"></div>
+<div class="step"></div>
+<div class="step"></div>
+<div class="step"></div>
+</div>
+
+<!-- Step 1: Basic Info -->
+<div id="step1" class="card">
+<h3>📋 第一步：基本信息</h3>
+<div class="form-group">
+<label>网站/App 名称 *</label>
+<input type="text" id="appName" placeholder="例如：MyApp" />
+</div>
+<div class="form-group">
+<label>网站 URL</label>
+<input type="url" id="appUrl" placeholder="https://example.com" />
+</div>
+<div class="form-group">
+<label>公司/组织名称 *</label>
+<input type="text" id="companyName" placeholder="例如：XX科技有限公司" />
+</div>
+<div class="form-group">
+<label>联系邮箱</label>
+<input type="text" id="contactEmail" placeholder="privacy@example.com" />
+</div>
+<div class="form-group">
+<label>产品描述</label>
+<textarea id="appDesc" placeholder="简要描述您的产品或服务..."></textarea>
+</div>
+<div class="form-group">
+<label>要生成的文档类型 *</label>
+<div class="checkbox-group">
+<label><input type="checkbox" value="privacy" checked /><span>🔒 隐私政策</span></label>
+<label><input type="checkbox" value="terms" /><span>📜 服务条款</span></label>
+<label><input type="checkbox" value="cookie" /><span>🍪 Cookie政策</span></label>
+</div>
+</div>
+<div class="btn-row">
+<button class="btn btn-primary" onclick="goStep(2)">下一步 →</button>
+</div>
+</div>
+
+<!-- Step 2: Data Collection -->
+<div id="step2" class="card" style="display:none">
+<h3>🗃️ 第二步：数据收集</h3>
+<div class="form-group">
+<label>收集哪些个人数据？ *</label>
+<div class="checkbox-group" id="dataTypes">
+<label><input type="checkbox" value="name" checked /><span>姓名</span></label>
+<label><input type="checkbox" value="email" checked /><span>邮箱</span></label>
+<label><input type="checkbox" value="phone" /><span>电话</span></label>
+<label><input type="checkbox" value="address" /><span>地址</span></label>
+<label><input type="checkbox" value="payment" /><span>支付信息</span></label>
+<label><input type="checkbox" value="location" /><span>位置信息</span></label>
+<label><input type="checkbox" value="device" /><span>设备信息</span></label>
+<label><input type="checkbox" value="usage" /><span>使用行为</span></label>
+<label><input type="checkbox" value="ip" /><span>IP地址</span></label>
+<label><input type="checkbox" value="cookies" /><span>Cookie数据</span></label>
+<label><input type="checkbox" value="biometric" /><span>生物识别</span></label>
+<label><input type="checkbox" value="social" /><span>社交账号</span></label>
+</div>
+</div>
+<div class="form-group">
+<label>数据收集目的</label>
+<div class="checkbox-group" id="dataPurpose">
+<label><input type="checkbox" value="service" checked /><span>提供服务</span></label>
+<label><input type="checkbox" value="analytics" /><span>数据分析</span></label>
+<label><input type="checkbox" value="marketing" /><span>营销推广</span></label>
+<label><input type="checkbox" value="personalization" /><span>个性化体验</span></label>
+<label><input type="checkbox" value="security" /><span>安全保障</span></label>
+<label><input type="checkbox" value="legal" /><span>法律合规</span></label>
+</div>
+</div>
+<div class="form-group">
+<label>是否使用 Cookie？</label>
+<div class="radio-group">
+<label><input type="radio" name="useCookies" value="yes" checked /><span>是</span></label>
+<label><input type="radio" name="useCookies" value="no" /><span>否</span></label>
+</div>
+</div>
+<div class="form-group">
+<label>是否有未成年人用户？</label>
+<div class="radio-group">
+<label><input type="radio" name="minors" value="yes" /><span>是</span></label>
+<label><input type="radio" name="minors" value="no" checked /><span>否</span></label>
+</div>
+</div>
+<div class="btn-row">
+<button class="btn btn-secondary" onclick="goStep(1)">← 上一步</button>
+<button class="btn btn-primary" onclick="goStep(3)">下一步 →</button>
+</div>
+</div>
+
+<!-- Step 3: Third Party & Compliance -->
+<div id="step3" class="card" style="display:none">
+<h3>🌐 第三步：第三方服务与合规</h3>
+<div class="form-group">
+<label>使用的第三方服务</label>
+<div class="checkbox-group" id="thirdParty">
+<label><input type="checkbox" value="google_analytics" /><span>Google Analytics</span></label>
+<label><input type="checkbox" value="facebook_pixel" /><span>Facebook Pixel</span></label>
+<label><input type="checkbox" value="stripe" /><span>Stripe支付</span></label>
+<label><input type="checkbox" value="alipay" /><span>支付宝</span></label>
+<label><input type="checkbox" value="wechat_pay" /><span>微信支付</span></label>
+<label><input type="checkbox" value="aws" /><span>云存储(AWS/阿里云)</span></label>
+<label><input type="checkbox" value="sendgrid" /><span>邮件服务</span></label>
+<label><input type="checkbox" value="sms" /><span>短信服务</span></label>
+<label><input type="checkbox" value="cdn" /><span>CDN加速</span></label>
+<label><input type="checkbox" value="ads" /><span>广告平台</span></label>
+</div>
+</div>
+<div class="form-group">
+<label>需要符合的法规 *</label>
+<div class="checkbox-group" id="regulations">
+<label><input type="checkbox" value="gdpr" checked /><span>🇪🇺 GDPR (欧盟)</span></label>
+<label><input type="checkbox" value="ccpa" /><span>🇺🇸 CCPA (加州)</span></label>
+<label><input type="checkbox" value="pipl" /><span>🇨🇳 个人信息保护法</span></label>
+</div>
+</div>
+<div class="form-group">
+<label>是否跨境传输数据？</label>
+<div class="radio-group">
+<label><input type="radio" name="crossBorder" value="yes" /><span>是</span></label>
+<label><input type="radio" name="crossBorder" value="no" checked /><span>否</span></label>
+</div>
+</div>
+<div class="form-group">
+<label>数据保留期限</label>
+<select id="retention">
+<option value="service">服务期间内</option>
+<option value="1year">1年</option>
+<option value="3years">3年</option>
+<option value="5years">5年</option>
+<option value="legal">法律要求的最短期限</option>
+</select>
+</div>
+<div class="btn-row">
+<button class="btn btn-secondary" onclick="goStep(2)">← 上一步</button>
+<button class="btn btn-primary" onclick="goStep(4)">下一步 →</button>
+</div>
+</div>
+<!-- Step 4: Output Settings -->
+<div id="step4" class="card" style="display:none">
+<h3>⚙️ 第四步：输出设置</h3>
+<div class="form-group">
+<label>输出语言 *</label>
+<div class="radio-group">
+<label><input type="radio" name="lang" value="zh" checked /><span>🇨🇳 中文</span></label>
+<label><input type="radio" name="lang" value="en" /><span>🇬🇧 English</span></label>
+<label><input type="radio" name="lang" value="both" /><span>🌐 中英双语</span></label>
+</div>
+</div>
+<div class="form-group">
+<label>补充说明（可选）</label>
+<textarea id="extraNotes" placeholder="任何需要特别说明的内容..."></textarea>
+</div>
+<div class="btn-row">
+<button class="btn btn-secondary" onclick="goStep(3)">← 上一步</button>
+<button class="btn btn-primary" onclick="generateDoc()" id="btnGenerate">🚀 生成文档</button>
+</div>
+</div>
+</div>
+
+<!-- Result Panel -->
+<div id="panel-result" class="panel">
+<div class="card result-area">
+<div class="toolbar">
+<select id="viewFormat" onchange="toggleView()">
+<option value="markdown">Markdown</option>
+<option value="html">HTML 预览</option>
+</select>
+<button class="btn btn-sm btn-secondary" onclick="copyResult()">📋 复制</button>
+<button class="btn btn-sm btn-secondary" onclick="exportMd()">⬇️ 导出 .md</button>
+<button class="btn btn-sm btn-secondary" onclick="exportHtml()">⬇️ 导出 .html</button>
+<button class="btn btn-sm btn-success" onclick="saveToHistory()">💾 保存</button>
+</div>
+<div id="resultContent" class="result-content">
+<div class="empty-state">
+<div class="icon">📄</div>
+<p>尚未生成文档，请先填写问卷并生成</p>
+</div>
+</div>
+</div>
+</div>
+
+<!-- History Panel -->
+<div id="panel-history" class="panel">
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+<h3 style="margin:0">🗂️ 历史文档</h3>
+<button class="btn btn-sm btn-danger" onclick="clearHistory()">🗑️ 清空</button>
+</div>
+<div id="historyList">
+<div class="empty-state">
+<div class="icon">📂</div>
+<p>暂无历史文档</p>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Modal for viewing history docs -->
+<div id="modalOverlay" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+<div class="modal">
+<h3 id="modalTitle">文档详情</h3>
+<div id="modalBody" class="result-content" style="max-height:60vh"></div>
+<div class="btn-row">
+<button class="btn btn-secondary" onclick="closeModal()">关闭</button>
+<button class="btn btn-primary" onclick="loadToResult()">在结果页查看</button>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+// ===== State =====
+let currentStep = 1;
+let currentResult = '';
+let currentMeta = null;
+const STORAGE_KEY = 'ai_legal_docs_history';
+const API_KEY_STORAGE = 'ai_legal_docs_apikey';
+
+// ===== Init =====
+window.onload = function() {
+  const saved = localStorage.getItem(API_KEY_STORAGE);
+  if (saved) {
+    document.getElementById('apiKey').value = saved;
+    updateApiStatus(true);
+  }
+  renderHistory();
+};
+
+// ===== API Key =====
+function saveApiKey() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) { toast('请输入API Key', 'error'); return; }
+  localStorage.setItem(API_KEY_STORAGE, key);
+  updateApiStatus(true);
+  toast('API Key 已保存');
+}
+
+function updateApiStatus(ok) {
+  const el = document.getElementById('apiStatus');
+  el.className = 'api-status ' + (ok ? 'ok' : 'no');
+  el.textContent = ok ? '✅ 已配置' : '未配置';
+}
+
+function getApiKey() {
+  return localStorage.getItem(API_KEY_STORAGE) || document.getElementById('apiKey').value.trim();
+}
+
+// ===== Navigation =====
+function switchTab(tab) {
+  document.querySelectorAll('nav button').forEach((b, i) => {
+    b.classList.toggle('active', ['generate','result','history'][i] === tab);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+function goStep(n) {
+  if (n === 2 && currentStep === 1) {
+    if (!document.getElementById('appName').value.trim() || !document.getElementById('companyName').value.trim()) {
+      toast('请填写必填项', 'error'); return;
+    }
+  }
+  document.getElementById('step' + currentStep).style.display = 'none';
+  document.getElementById('step' + n).style.display = 'block';
+  currentStep = n;
+  updateSteps();
+}
+
+function updateSteps() {
+  document.querySelectorAll('.steps .step').forEach((s, i) => {
+    s.className = 'step' + (i + 1 < currentStep ? ' done' : i + 1 === currentStep ? ' current' : '');
+  });
+}
+
+// ===== Collect Form Data =====
+function collectFormData() {
+  const getChecked = (selector) => [...document.querySelectorAll(selector + ' input:checked')].map(i => i.value);
+  const getRadio = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value;
+  return {
+    appName: document.getElementById('appName').value.trim(),
+    appUrl: document.getElementById('appUrl').value.trim(),
+    companyName: document.getElementById('companyName').value.trim(),
+    contactEmail: document.getElementById('contactEmail').value.trim(),
+    appDesc: document.getElementById('appDesc').value.trim(),
+    docTypes: getChecked('.card:first-of-type .checkbox-group:last-of-type'),
+    dataTypes: getChecked('#dataTypes'),
+    dataPurpose: getChecked('#dataPurpose'),
+    useCookies: getRadio('useCookies'),
+    minors: getRadio('minors'),
+    thirdParty: getChecked('#thirdParty'),
+    regulations: getChecked('#regulations'),
+    crossBorder: getRadio('crossBorder'),
+    retention: document.getElementById('retention').value,
+    lang: getRadio('lang'),
+    extraNotes: document.getElementById('extraNotes').value.trim()
+  };
+}
+// ===== Build Prompt =====
+function buildPrompt(data) {
+  const docTypeNames = { privacy: '隐私政策(Privacy Policy)', terms: '服务条款(Terms of Service)', cookie: 'Cookie政策(Cookie Policy)' };
+  const dataTypeNames = { name:'姓名',email:'邮箱',phone:'电话',address:'地址',payment:'支付信息',location:'位置信息',device:'设备信息',usage:'使用行为数据',ip:'IP地址',cookies:'Cookie数据',biometric:'生物识别信息',social:'社交账号信息' };
+  const purposeNames = { service:'提供核心服务',analytics:'数据分析与改进',marketing:'营销推广',personalization:'个性化体验',security:'安全保障',legal:'法律合规' };
+  const thirdPartyNames = { google_analytics:'Google Analytics',facebook_pixel:'Facebook Pixel',stripe:'Stripe支付',alipay:'支付宝',wechat_pay:'微信支付',aws:'云存储服务',sendgrid:'邮件发送服务',sms:'短信服务',cdn:'CDN加速服务',ads:'广告投放平台' };
+  const regNames = { gdpr:'GDPR(欧盟通用数据保护条例)',ccpa:'CCPA(加州消费者隐私法案)',pipl:'中国个人信息保护法(PIPL)' };
+  const retentionNames = { service:'服务存续期间','1year':'1年','3years':'3年','5years':'5年',legal:'法律要求的最短期限' };
+  const langMap = { zh:'中文', en:'English', both:'中英双语（先中文后英文）' };
+
+  let prompt = `你是一位专业的法律文档撰写专家，精通国际数据保护法规。请根据以下信息生成专业的法律文档。
+
+## 基本信息
+- 产品名称：${data.appName}
+- 网站URL：${data.appUrl || '未提供'}
+- 公司名称：${data.companyName}
+- 联系邮箱：${data.contactEmail || '未提供'}
+- 产品描述：${data.appDesc || '未提供'}
+
+## 需要生成的文档
+${data.docTypes.map(t => '- ' + docTypeNames[t]).join('\n')}
+
+## 收集的个人数据
+${data.dataTypes.map(t => '- ' + (dataTypeNames[t]||t)).join('\n')}
+
+## 数据收集目的
+${data.dataPurpose.map(t => '- ' + (purposeNames[t]||t)).join('\n')}
+
+## 其他信息
+- 使用Cookie：${data.useCookies === 'yes' ? '是' : '否'}
+- 有未成年人用户：${data.minors === 'yes' ? '是' : '否'}
+- 跨境数据传输：${data.crossBorder === 'yes' ? '是' : '否'}
+- 数据保留期限：${retentionNames[data.retention]}
+
+## 第三方服务
+${data.thirdParty.length ? data.thirdParty.map(t => '- ' + (thirdPartyNames[t]||t)).join('\n') : '- 无'}
+
+## 需要符合的法规
+${data.regulations.map(t => '- ' + (regNames[t]||t)).join('\n')}
+
+## 输出要求
+- 语言：${langMap[data.lang]}
+- 格式：Markdown格式
+- 每个文档用一级标题(#)分隔
+- 包含生效日期（使用今天的日期）和最后更新日期
+- 内容要专业、完整、可直接使用
+- 包含所有法规要求的必要条款
+${data.extraNotes ? '\n## 补充说明\n' + data.extraNotes : ''}
+
+请直接输出Markdown格式的文档内容，不要有额外的解释。`;
+  return prompt;
+}
+
+// ===== Generate =====
+async function generateDoc() {
+  const apiKey = getApiKey();
+  if (!apiKey) { toast('请先配置 DeepSeek API Key', 'error'); return; }
+
+  const data = collectFormData();
+  if (!data.docTypes.length) { toast('请至少选择一种文档类型', 'error'); return; }
+  if (!data.regulations.length) { toast('请至少选择一种法规', 'error'); return; }
+
+  currentMeta = data;
+  const prompt = buildPrompt(data);
+
+  // Switch to result tab and show loading
+  switchTab('result');
+  const resultEl = document.getElementById('resultContent');
+  resultEl.innerHTML = '<div class="loading"><div class="spinner"></div><p>AI 正在生成文档，请稍候...</p><p style="font-size:.8rem;color:var(--text-secondary)">通常需要30-60秒</p></div>';
+
+  try {
+    const response = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [
+          { role: 'system', content: '你是专业的法律文档撰写专家，精通GDPR、CCPA、中国个人信息保护法等数据保护法规。你生成的文档专业、完整、可直接使用。请用Markdown格式输出。' },
+          { role: 'user', content: prompt }
+        ],
+        max_tokens: 8192,
+        temperature: 0.3,
+        stream: true
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API请求失败 (${response.status})`);
+    }
+
+    // Stream reading
+    currentResult = '';
+    resultEl.className = 'result-content';
+    resultEl.textContent = '';
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const jsonStr = line.slice(6).trim();
+        if (jsonStr === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(jsonStr);
+          const delta = parsed.choices?.[0]?.delta?.content;
+          if (delta) {
+            currentResult += delta;
+            resultEl.textContent = currentResult;
+            resultEl.scrollTop = resultEl.scrollHeight;
+          }
+        } catch(e) {}
+      }
+    }
+
+    if (!currentResult.trim()) throw new Error('生成结果为空');
+    toast('文档生成完成！');
+    document.getElementById('viewFormat').value = 'markdown';
+  } catch (err) {
+    resultEl.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>生成失败：${err.message}</p><p style="font-size:.85rem;margin-top:8px">请检查API Key是否正确，或稍后重试</p></div>`;
+    toast('生成失败: ' + err.message, 'error');
+  }
+}
+
+// ===== Markdown to HTML =====
+function md2html(md) {
+  let html = md
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^\- (.+)$/gm, '<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+  // Wrap consecutive <li> in <ul>
+  html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
+  // Paragraphs
+  html = html.split('\n\n').map(block => {
+    block = block.trim();
+    if (!block || block.startsWith('<h') || block.startsWith('<ul') || block.startsWith('<ol')) return block;
+    if (!block.startsWith('<')) return '<p>' + block + '</p>';
+    return block;
+  }).join('\n');
+  return html;
+}
+
+// ===== View Toggle =====
+function toggleView() {
+  const fmt = document.getElementById('viewFormat').value;
+  const el = document.getElementById('resultContent');
+  if (!currentResult) return;
+  if (fmt === 'html') {
+    el.className = 'result-content html-preview';
+    el.innerHTML = md2html(currentResult);
+  } else {
+    el.className = 'result-content';
+    el.textContent = currentResult;
+  }
+}
+
+// ===== Export =====
+function copyResult() {
+  if (!currentResult) { toast('没有可复制的内容', 'error'); return; }
+  navigator.clipboard.writeText(currentResult).then(() => toast('已复制到剪贴板')).catch(() => toast('复制失败', 'error'));
+}
+
+function exportMd() {
+  if (!currentResult) { toast('没有可导出的内容', 'error'); return; }
+  download(currentResult, (currentMeta?.appName || 'document') + '_legal.md', 'text/markdown');
+  toast('Markdown 文件已下载');
+}
+
+function exportHtml() {
+  if (!currentResult) { toast('没有可导出的内容', 'error'); return; }
+  const htmlContent = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${currentMeta?.appName || ''} - Legal Documents</title><style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:800px;margin:40px auto;padding:20px;line-height:1.8;color:#1e293b}h1{border-bottom:2px solid #e2e8f0;padding-bottom:10px}h2{margin-top:30px;color:#4f46e5}h3{margin-top:20px}ul{padding-left:20px}li{margin:4px 0}</style></head><body>${md2html(currentResult)}</body></html>`;
+  download(htmlContent, (currentMeta?.appName || 'document') + '_legal.html', 'text/html');
+  toast('HTML 文件已下载');
+}
+
+function download(content, filename, type) {
+  const blob = new Blob([content], { type: type + ';charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ===== View Toggle =====
+function toggleView() {
+  const fmt = document.getElementById('viewFormat').value;
+  const el = document.getElementById('resultContent');
+  if (!currentResult) return;
+  if (fmt === 'html') {
+    el.className = 'result-content html-preview';
+    el.innerHTML = md2html(currentResult);
+  } else {
+    el.className = 'result-content';
+    el.textContent = currentResult;
+  }
+}
+
+// ===== History =====
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function saveToHistory() {
+  if (!currentResult) { toast('没有可保存的内容', 'error'); return; }
+  const history = getHistory();
+  const docTypeLabels = { privacy:'隐私政策', terms:'服务条款', cookie:'Cookie政策' };
+  const regLabels = { gdpr:'GDPR', ccpa:'CCPA', pipl:'PIPL' };
+  const item = {
+    id: Date.now(),
+    title: currentMeta?.appName || '未命名文档',
+    company: currentMeta?.companyName || '',
+    docTypes: currentMeta?.docTypes || [],
+    regulations: currentMeta?.regulations || [],
+    lang: currentMeta?.lang || 'zh',
+    content: currentResult,
+    meta: currentMeta,
+    createdAt: new Date().toLocaleString('zh-CN')
+  };
+  history.unshift(item);
+  if (history.length > 50) history.pop();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+  renderHistory();
+  toast('已保存到历史记录');
+}
+
+function renderHistory() {
+  const history = getHistory();
+  const container = document.getElementById('historyList');
+  if (!history.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📂</div><p>暂无历史文档</p></div>';
+    return;
+  }
+  const docTypeLabels = { privacy:'隐私政策', terms:'服务条款', cookie:'Cookie政策' };
+  const tagClasses = { privacy:'tag-privacy', terms:'tag-terms', cookie:'tag-cookie', gdpr:'tag-gdpr', ccpa:'tag-ccpa', pipl:'tag-pipl' };
+  container.innerHTML = history.map((item, idx) => `
+    <div class="history-item" onclick="viewHistory(${idx})">
+      <div class="info">
+        <div class="title">${escHtml(item.title)} - ${escHtml(item.company)}</div>
+        <div class="meta">
+          ${item.docTypes.map(t => `<span class="tag ${tagClasses[t]||''}">${docTypeLabels[t]||t}</span>`).join(' ')}
+          ${item.regulations.map(r => `<span class="tag ${tagClasses[r]||''}">${r.toUpperCase()}</span>`).join(' ')}
+          &nbsp;·&nbsp;${item.createdAt}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteHistory(${idx})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewHistory(idx) {
+  const history = getHistory();
+  const item = history[idx];
+  if (!item) return;
+  document.getElementById('modalTitle').textContent = item.title + ' - ' + item.company;
+  document.getElementById('modalBody').textContent = item.content;
+  document.getElementById('modalOverlay').style.display = 'flex';
+  document.getElementById('modalOverlay').dataset.idx = idx;
+}
+
+function loadToResult() {
+  const idx = document.getElementById('modalOverlay').dataset.idx;
+  const history = getHistory();
+  const item = history[idx];
+  if (!item) return;
+  currentResult = item.content;
+  currentMeta = item.meta;
+  closeModal();
+  switchTab('result');
+  document.getElementById('viewFormat').value = 'markdown';
+  const el = document.getElementById('resultContent');
+  el.className = 'result-content';
+  el.textContent = currentResult;
+}
+
+function deleteHistory(idx) {
+  if (!confirm('确定删除这条记录？')) return;
+  const history = getHistory();
+  history.splice(idx, 1);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+  renderHistory();
+  toast('已删除');
+}
+
+function clearHistory() {
+  if (!confirm('确定清空所有历史记录？此操作不可恢复。')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  renderHistory();
+  toast('历史记录已清空');
+}
+
+// ===== Modal =====
+function closeModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+}
+
+// ===== Toast =====
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2500);
+}
+
+// ===== Util =====
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+</script>
+</body>
+</html>
